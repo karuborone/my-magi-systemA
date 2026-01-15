@@ -1,0 +1,201 @@
+
+import React, { useState, useCallback } from 'react';
+import { deliberateWithMagi } from './services/geminiService';
+import { MagiNode } from './components/MagiNode';
+import { DeliberationChart } from './components/DeliberationChart';
+import { MagiResponse, MagiStatus, MagiResult } from './types';
+
+const App: React.FC = () => {
+  const [query, setQuery] = useState('');
+  const [status, setStatus] = useState<MagiStatus>('IDLE');
+  const [results, setResults] = useState<MagiResponse | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const startDeliberation = useCallback(async () => {
+    if (!query.trim() || status === 'THINKING') return;
+    
+    setStatus('THINKING');
+    setResults(null);
+    setError(null);
+
+    try {
+      const response = await deliberateWithMagi(query);
+      // Artificial delay to simulate real MAGI system processing sequences
+      setTimeout(() => {
+        setResults(response);
+        setStatus('RESOLVED');
+      }, 1500);
+    } catch (err: any) {
+      console.error(err);
+      setError(err.message || 'System linkage failure');
+      setStatus('ERROR');
+    }
+  }, [query, status]);
+
+  const getConclusion = () => {
+    if (!results) return null;
+    const votes = [results.melchior.result, results.balthasar.result, results.casper.result];
+    const approvedCount = votes.filter(v => v === MagiResult.APPROVED).length;
+    return approvedCount >= 2 ? MagiResult.APPROVED : MagiResult.REJECTED;
+  };
+
+  const conclusion = getConclusion();
+
+  return (
+    <div className="min-h-screen w-full flex flex-col items-center justify-start py-12 px-4 md:px-8 text-[#ff6600] overflow-x-hidden relative">
+      {/* Background Decorative Elements */}
+      <div className="fixed top-0 left-0 w-full h-full pointer-events-none opacity-5 flex items-center justify-center overflow-hidden -z-10">
+        <div className="border-[20px] border-[#ff6600] w-[150%] h-[150%] hexagon-clip rotate-12"></div>
+      </div>
+
+      <header className="mb-12 text-center z-10 w-full">
+        <h1 className="text-4xl md:text-6xl font-black tracking-[0.3em] uppercase drop-shadow-[0_0_15px_rgba(255,102,0,0.5)] mb-2">
+          MAGI SYSTEM
+        </h1>
+        <div className="text-[10px] md:text-sm tracking-[0.8em] opacity-80 uppercase flex items-center justify-center">
+          <span className="hidden md:inline w-12 h-[1px] bg-[#ff6600] mr-4"></span>
+          Supercomputing Interface v4.2
+          <span className="hidden md:inline w-12 h-[1px] bg-[#ff6600] ml-4"></span>
+        </div>
+      </header>
+
+      <main className="z-10 w-full max-w-7xl flex flex-col items-center">
+        {/* Deliberation Status / Conclusion */}
+        <div className="mb-8 h-24 flex flex-col items-center justify-center text-center w-full">
+          {error && (
+            <div className="text-[#ff3300] animate-pulse font-bold tracking-widest text-lg">
+              [SYSTEM ERROR]: {error}
+            </div>
+          )}
+
+          {status === 'RESOLVED' && conclusion && (
+            <div className="flex flex-col items-center animate-in fade-in zoom-in duration-700">
+              <div className="text-[10px] uppercase tracking-[0.5em] mb-2 opacity-60">Deliberation Result</div>
+              <div className={`text-4xl md:text-7xl font-black tracking-[0.2em] ${conclusion === MagiResult.APPROVED ? 'text-[#00ff66]' : 'text-[#ff3300]'} drop-shadow-[0_0_20px_rgba(0,0,0,0.8)]`}>
+                {conclusion}
+              </div>
+            </div>
+          )}
+
+          {status === 'THINKING' && (
+            <div className="text-sm tracking-[0.5em] animate-pulse flex flex-col items-center">
+              <span>SYNCHRONIZING BIO-DIGITAL CIRCUITRY...</span>
+              <div className="w-64 h-1 bg-[#ff660022] mt-4 relative overflow-hidden">
+                <div className="absolute top-0 left-0 h-full bg-[#ff6600] animate-[shimmer_2s_infinite] w-20"></div>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Nodes arranged horizontally */}
+        <div className="flex flex-col items-center w-full gap-12">
+          <div className="flex flex-wrap justify-center gap-4 md:gap-8 w-full">
+            <MagiNode 
+              id="melchior" 
+              name="MELCHIOR-1" 
+              role="Scientist (Logic)" 
+              status={status} 
+              data={results?.melchior ?? null} 
+              delay={0}
+            />
+            <MagiNode 
+              id="balthasar" 
+              name="BALTHASAR-2" 
+              role="Mother (Ethics)" 
+              status={status} 
+              data={results?.balthasar ?? null} 
+              delay={300}
+            />
+            <MagiNode 
+              id="casper" 
+              name="CASPER-3" 
+              role="Woman (Intuition)" 
+              status={status} 
+              data={results?.casper ?? null} 
+              delay={600}
+            />
+          </div>
+
+          {/* Visualization Section - Appears below horizontal nodes */}
+          <div className="flex flex-col md:flex-row items-center justify-center gap-12 w-full max-w-4xl">
+            <div className="flex flex-col items-center min-w-[300px]">
+              <div className="text-[10px] uppercase tracking-[0.4em] mb-4 opacity-40 border-b border-[#ff660033] pb-1 w-full text-center">
+                Probability Density Visualization
+              </div>
+              <DeliberationChart results={results} isVisible={status === 'RESOLVED'} />
+            </div>
+            
+            {status === 'RESOLVED' && results && (
+              <div className="flex flex-col gap-4 w-full md:w-64 text-[11px] uppercase tracking-widest font-bold animate-in fade-in slide-in-from-right-4 duration-1000">
+                <div className="p-3 bg-black/40 border-l-4 border-[#ff660066]">
+                  <div className="flex justify-between mb-1">
+                    <span className="opacity-60">LOGIC</span>
+                    <span className={results.melchior.result === MagiResult.APPROVED ? 'text-[#00ff66]' : 'text-[#ff3300]'}>{results.melchior.confidenceScore}%</span>
+                  </div>
+                  <div className="w-full h-1 bg-white/5 overflow-hidden">
+                    <div className={`h-full ${results.melchior.result === MagiResult.APPROVED ? 'bg-[#00ff66]' : 'bg-[#ff3300]'}`} style={{ width: `${results.melchior.confidenceScore}%` }}></div>
+                  </div>
+                </div>
+                <div className="p-3 bg-black/40 border-l-4 border-[#ff660066]">
+                  <div className="flex justify-between mb-1">
+                    <span className="opacity-60">ETHICS</span>
+                    <span className={results.balthasar.result === MagiResult.APPROVED ? 'text-[#00ff66]' : 'text-[#ff3300]'}>{results.balthasar.confidenceScore}%</span>
+                  </div>
+                  <div className="w-full h-1 bg-white/5 overflow-hidden">
+                    <div className={`h-full ${results.balthasar.result === MagiResult.APPROVED ? 'bg-[#00ff66]' : 'bg-[#ff3300]'}`} style={{ width: `${results.balthasar.confidenceScore}%` }}></div>
+                  </div>
+                </div>
+                <div className="p-3 bg-black/40 border-l-4 border-[#ff660066]">
+                  <div className="flex justify-between mb-1">
+                    <span className="opacity-60">INTUITION</span>
+                    <span className={results.casper.result === MagiResult.APPROVED ? 'text-[#00ff66]' : 'text-[#ff3300]'}>{results.casper.confidenceScore}%</span>
+                  </div>
+                  <div className="w-full h-1 bg-white/5 overflow-hidden">
+                    <div className={`h-full ${results.casper.result === MagiResult.APPROVED ? 'bg-[#00ff66]' : 'bg-[#ff3300]'}`} style={{ width: `${results.casper.confidenceScore}%` }}></div>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Input Terminal */}
+        <div className="mt-12 w-full max-w-3xl bg-black/60 p-1 border border-[#ff660033] backdrop-blur-md rounded-sm">
+          <div className="flex flex-col md:flex-row gap-2">
+            <input
+              type="text"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              onKeyDown={(e) => e.key === 'Enter' && startDeliberation()}
+              placeholder="INPUT DELIBERATION TOPIC..."
+              className="flex-grow bg-[#ff660011] border border-[#ff660066] p-4 text-white font-mono placeholder-[#ff660044] focus:outline-none focus:border-[#ff6600] transition-colors uppercase text-sm"
+              disabled={status === 'THINKING'}
+            />
+            <button
+              onClick={startDeliberation}
+              disabled={status === 'THINKING' || !query.trim()}
+              className={`px-8 py-4 bg-[#ff6600] text-black font-bold uppercase tracking-widest hover:bg-white transition-all disabled:opacity-30 disabled:cursor-not-allowed active:scale-95`}
+            >
+              {status === 'THINKING' ? 'PROCESSING' : 'DELIBERATE'}
+            </button>
+          </div>
+        </div>
+      </main>
+
+      <footer className="mt-16 text-[10px] tracking-widest opacity-30 flex flex-wrap justify-center gap-8">
+        <div>NERV TECHNICAL DEPARTMENT</div>
+        <div>GEHIRN ARCHITECTURE</div>
+        <div>MODEL 12.02-D</div>
+      </footer>
+
+      <style dangerouslySetInnerHTML={{ __html: `
+        @keyframes shimmer {
+          0% { transform: translateX(-100%); }
+          100% { transform: translateX(400%); }
+        }
+      `}} />
+    </div>
+  );
+};
+
+export default App;
